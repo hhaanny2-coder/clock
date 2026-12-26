@@ -97,13 +97,13 @@
   /* ---- bottom bar ---- */
   #bar{position:fixed;inset:0;z-index:6;background:none;transition:opacity .45s ease;pointer-events:none}
   #bar.idle{opacity:0}
-  #bar #design{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-    display:block;width:auto;height:auto;min-width:0;padding:14px 18px;border:0;border-radius:0;
+  #bar #design{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-50% - .25em));
+    display:block;width:auto;height:auto;min-width:0;padding:12px 18px;border:0;border-radius:0;
     background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
-    color:#fff;opacity:.8;font-size:30px;line-height:1;pointer-events:auto;
-    text-shadow:0 1px 4px rgba(0,0,0,.55);
+    color:#fff;opacity:.85;font-size:46px;line-height:1;pointer-events:auto;
+    text-shadow:0 1px 6px rgba(0,0,0,.6);
     font-family:ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif}
-  #bar #design:active{opacity:1;transform:translate(-50%,-50%)}
+  #bar #design:active{opacity:1;transform:translate(-50%,calc(-50% - .25em))}
   #bar #design svg{display:none}
   #bar #pick{display:none}
   #bar.idle #design{opacity:0;pointer-events:none}
