@@ -95,17 +95,18 @@
   body[data-face="neon"] #ap{color:#ff8fe0}
   body[data-face="neon"] #date{color:#8fd7e8;text-shadow:0 0 12px rgba(80,230,255,.45)}
   /* ---- bottom bar ---- */
-  #bar{position:fixed;z-index:6;bottom:calc(env(safe-area-inset-bottom) + 2.4vh);transition:opacity .45s ease;left:50%;transform:translateX(-50%);display:flex;gap:12px}
-  #bar.idle{opacity:0;pointer-events:none}
-  #bar{display:block;background:none}
-  #bar #design{display:block;width:auto;height:auto;min-width:0;padding:12px 20px;border:0;border-radius:0;
+  #bar{position:fixed;inset:0;z-index:6;background:none;transition:opacity .45s ease;pointer-events:none}
+  #bar.idle{opacity:0}
+  #bar #design{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:block;width:auto;height:auto;min-width:0;padding:14px 18px;border:0;border-radius:0;
     background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
-    color:#fff;opacity:.8;font-size:32px;line-height:1;
+    color:#fff;opacity:.8;font-size:30px;line-height:1;pointer-events:auto;
+    text-shadow:0 1px 4px rgba(0,0,0,.55);
     font-family:ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif}
-  #bar #design:active{opacity:1;transform:none}
+  #bar #design:active{opacity:1;transform:translate(-50%,-50%)}
   #bar #design svg{display:none}
   #bar #pick{display:none}
-  #bar.idle #design{opacity:0}
+  #bar.idle #design{opacity:0;pointer-events:none}
   body[data-face="light"] #bar #design{color:#141414;opacity:.72}
   #bar button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -231,7 +232,29 @@
   }
   function useArab(){ return face==='arabic' || digits==='arab'; }
 
+  /* the only control: the white comma dot, pinned to the exact centre of the clock */
+  function dotCentre(){
+    var el = (face==='analog') ? dial : (face==='gear' ? document.getElementById('gearCanvas') : null);
+    if(el){
+      var r=el.getBoundingClientRect();
+      if(r.width>2 && r.height>2) return {x:r.left+r.width/2, y:r.top+r.height/2 + r.height*0.045};
+    }
+    var vw=window.innerWidth||document.documentElement.clientWidth;
+    var vh=window.innerHeight||document.documentElement.clientHeight;
+    var x=vw/2, y=vh/2;
+    /* text faces: the digits sit at the centre, so drop the dot just under them */
+    var r=timeEl.getBoundingClientRect();
+    if(r.width>2 && x>=r.left && x<=r.right && y>=r.top && y<=r.bottom) y=r.bottom+Math.max(14, vh*0.022);
+    return {x:x, y:y};
+  }
+  function placeDot(){
+    if(!design) return;
+    var p=dotCentre();
+    design.style.left=p.x+'px';
+    design.style.top=p.y+'px';
+  }
   function fit(){
+    placeDot();
     if(face==='analog'||face==='gear') return;
     timeEl.style.fontSize='';
     var cs=getComputedStyle(clockEl);
@@ -270,7 +293,7 @@
     if(save!==false) ls('clockFace',f);
     render();
     if(f==='gear') startGear(); else stopGear();
-    requestAnimationFrame(fit);
+    requestAnimationFrame(function(){ fit(); placeDot(); });
   }
   function applyDigits(d){
     digits=d; ls('clockDigits',d);
@@ -570,14 +593,15 @@
 
   applyFace(face, false);
   applyDigits(digits);
+  placeDot(); setTimeout(placeDot,300);
   applyPhoto();
   digLatn.setAttribute('aria-pressed', digits==='latn'?'true':'false');
   digArab.setAttribute('aria-pressed', digits==='arab'?'true':'false');
   if(!ls('clockSheetSeen') && !/[?&]sheet=0/.test(location.search)){ ls('clockSheetSeen','1'); setTimeout(openSheet,600); }
 
-  window.addEventListener('resize',fit);
+  window.addEventListener('resize',function(){ fit(); placeDot(); });
   window.addEventListener('resize',function(){ if(face==='gear') drawGearDial(0); });
-  window.addEventListener('orientationchange',function(){ setTimeout(fit,150); });
+  window.addEventListener('orientationchange',function(){ setTimeout(function(){ fit(); placeDot(); },150); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   setInterval(render,200);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ render(); fit(); if(face==='gear') startGear(); } });
