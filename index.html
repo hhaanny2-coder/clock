@@ -389,12 +389,14 @@
     drawHand(ctx,R*0.72,R*0.052,md,'#f4e8cd');
     ctx.save(); ctx.rotate(sd-Math.PI/2);
     ctx.beginPath(); ctx.moveTo(-R*0.16,0); ctx.lineTo(R*0.80,0);
-    ctx.lineWidth=Math.max(1.4,R*0.018); ctx.strokeStyle='#e05a3e'; ctx.lineCap='round'; ctx.stroke();
+    ctx.lineCap='round';
+    ctx.lineWidth=Math.max(2.6,R*0.030); ctx.strokeStyle='rgba(34,22,8,.9)'; ctx.stroke();
+    ctx.lineWidth=Math.max(1.6,R*0.017); ctx.strokeStyle='#ffffff'; ctx.stroke();
     ctx.lineCap='butt';
     ctx.restore();
     ctx.beginPath(); ctx.arc(0,0,R*0.052,0,Math.PI*2); ctx.fillStyle='#f4e8cd'; ctx.fill();
     ctx.lineWidth=Math.max(1,R*0.012); ctx.strokeStyle='rgba(38,24,8,.85)'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0,0,R*0.020,0,Math.PI*2); ctx.fillStyle='#e05a3e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,R*0.020,0,Math.PI*2); ctx.fillStyle='#3a2a12'; ctx.fill();
     ctx.restore();
   }
   function gearFrame(ts){
