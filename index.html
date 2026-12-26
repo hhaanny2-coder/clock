@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>الساعة</title>
+<meta name="theme-color" content="#05070b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الساعة">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#05070b;
+    --fg:#f2f6fb;
+    --dim:#7b8798;
+    --dim2:#4a5563;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--bg);
+    background-image:radial-gradient(120% 80% at 50% 0%,#0d1420 0%,#05070b 55%,#03050a 100%);
+    color:var(--fg);
+    font-family:"SF Mono",ui-monospace,"Roboto Mono","DejaVu Sans Mono",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-variant-numeric:tabular-nums;
+    display:flex;align-items:center;justify-content:center;
+    padding:calc(env(safe-area-inset-top) + 3vh) calc(env(safe-area-inset-right) + 4vw) calc(env(safe-area-inset-bottom) + 3vh) calc(env(safe-area-inset-left) + 4vw);
+    user-select:none;-webkit-user-select:none;
+  }
+  main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3.2vh,2.6vw);width:100%}
+  .time{
+    display:flex;align-items:baseline;justify-content:center;
+    direction:ltr;
+    font-size:min(42vw,34vh);
+    font-weight:600;
+    line-height:.92;
+    letter-spacing:-.02em;
+    text-shadow:0 0 40px rgba(120,170,255,.10);
+    white-space:nowrap;
+  }
+  #sec{
+    font-size:.30em;
+    font-weight:500;
+    color:var(--dim2);
+    letter-spacing:0;
+    margin-inline-start:.16em;
+    position:relative;
+    top:-.06em;
+  }
+  #ap{
+    font-size:.22em;
+    font-weight:500;
+    color:var(--dim);
+    margin-inline-start:.22em;
+    position:relative;
+    top:-.10em;
+    letter-spacing:0;
+  }
+  #date{
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Kufi Arabic",sans-serif;
+    font-size:min(6.9vw,4.4vh);
+    font-weight:500;
+    color:var(--dim);
+    letter-spacing:0;
+    text-align:center;
+    line-height:1.35;
+    max-width:96vw;
+  }
+  @media (orientation:landscape){
+    #date{font-size:min(3.6vw,8vh)}
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="time"><span id="hm">--:--</span><span id="sec">--</span><span id="ap"></span></div>
+  <div id="date">&#160;</div>
+</main>
+<script>
+(function(){
+  var AR='\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
+  var hm=document.getElementById('hm');
+  var sec=document.getElementById('sec');
+  var ap=document.getElementById('ap');
+  var dateEl=document.getElementById('date');
+  var arabic=false;
+  try{ arabic = localStorage.getItem('clockDigits')==='ar'; }catch(e){}
+  var fmtLatn=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  var fmtArab=new Intl.DateTimeFormat('ar-EG-u-nu-arab',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  function num(n){ var s=String(n); if(!arabic) return s; var o=''; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i)-48; o += (c>=0&&c<=9)?AR.charAt(c):s.charAt(i);} return o; }
+  function pad(n){ return n<10?('0'+n):String(n); }
+  var timeEl=document.querySelector('.time');
+  function fit(){
+    timeEl.style.fontSize='';
+    var avail=document.querySelector('main').clientWidth;
+    var w=timeEl.scrollWidth;
+    if(w>0 && w>avail){
+      var cur=parseFloat(getComputedStyle(timeEl).fontSize);
+      timeEl.style.fontSize=(cur*avail/w*0.985)+'px';
+    }
+  }
+  function render(){
+    var d=new Date();
+    var h=d.getHours();
+    var h12=h%12; if(h12===0) h12=12;
+    hm.textContent = num(h12)+':'+num(pad(d.getMinutes()));
+    sec.textContent = num(pad(d.getSeconds()));
+    ap.textContent = h<12?'\u0635':'\u0645';
+    dateEl.textContent = (arabic?fmtArab:fmtLatn).format(d);
+    document.title = num(h12)+':'+num(pad(d.getMinutes()))+' \u00b7 \u0627\u0644\u0633\u0627\u0639\u0629';
+  }
+  render();
+  fit();
+  window.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',function(){ setTimeout(fit,150); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  setInterval(render,200);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+  document.addEventListener('click',function(){
+    arabic=!arabic;
+    try{ localStorage.setItem('clockDigits', arabic?'ar':'latn'); }catch(e){}
+    render(); fit();
+  });
+  // keep the screen on while the clock is open
+  var lock=null;
+  function keepAwake(){
+    try{
+      if(navigator.wakeLock && navigator.wakeLock.request){
+        navigator.wakeLock.request('screen').then(function(l){ lock=l; }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) keepAwake(); });
+  keepAwake();
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>
