@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>الساعة</title>
-<meta name="theme-color" content="#05070b">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,73 +13,109 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  :root{
-    --bg:#05070b;
-    --fg:#f2f6fb;
-    --dim:#7b8798;
-    --dim2:#4a5563;
-  }
+  :root{ --fg:#ffffff; --dim:rgba(255,255,255,.82); }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden}
+  html,body{height:100%;overflow:hidden;background:#000}
   body{
-    background:var(--bg);
-    background-image:radial-gradient(120% 80% at 50% 0%,#0d1420 0%,#05070b 55%,#03050a 100%);
     color:var(--fg);
     font-family:"SF Mono",ui-monospace,"Roboto Mono","DejaVu Sans Mono",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
     font-variant-numeric:tabular-nums;
-    display:flex;align-items:center;justify-content:center;
-    padding:calc(env(safe-area-inset-top) + 3vh) calc(env(safe-area-inset-right) + 4vw) calc(env(safe-area-inset-bottom) + 3vh) calc(env(safe-area-inset-left) + 4vw);
     user-select:none;-webkit-user-select:none;
   }
-  main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3.2vh,2.6vw);width:100%}
+  #bg{
+    position:fixed;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:50% 40%;
+    z-index:0;
+  }
+  #shade{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg,
+      rgba(0,0,0,.78) 0%,
+      rgba(0,0,0,.52) 16%,
+      rgba(0,0,0,.18) 34%,
+      rgba(0,0,0,0) 50%);
+  }
+  main{
+    position:fixed;z-index:2;
+    top:calc(env(safe-area-inset-top) + 4.2vh);
+    right:calc(env(safe-area-inset-right) + 6vw);
+    left:calc(env(safe-area-inset-left) + 6vw);
+    display:flex;flex-direction:column;align-items:flex-end;gap:1.1vh;
+    text-align:right;
+  }
   .time{
-    display:flex;align-items:baseline;justify-content:center;
+    display:flex;align-items:baseline;justify-content:flex-start;
     direction:ltr;
     font-size:min(42vw,34vh);
-    font-weight:600;
-    line-height:.92;
+    font-weight:500;
+    line-height:.95;
     letter-spacing:-.02em;
-    text-shadow:0 0 40px rgba(120,170,255,.10);
     white-space:nowrap;
+    text-shadow:0 2px 24px rgba(0,0,0,.72),0 1px 4px rgba(0,0,0,.55);
   }
   #sec{
-    font-size:.30em;
-    font-weight:500;
-    color:var(--dim2);
-    letter-spacing:0;
-    margin-inline-start:.16em;
-    position:relative;
-    top:-.06em;
+    font-size:.30em;font-weight:400;color:rgba(255,255,255,.62);
+    margin-inline-start:.16em;position:relative;top:-.06em;letter-spacing:0;
   }
   #ap{
-    font-size:.22em;
-    font-weight:500;
-    color:var(--dim);
-    margin-inline-start:.22em;
-    position:relative;
-    top:-.10em;
-    letter-spacing:0;
+    font-size:.22em;font-weight:400;color:rgba(255,255,255,.78);
+    margin-inline-start:.20em;position:relative;top:-.10em;letter-spacing:0;
   }
   #date{
     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Kufi Arabic",sans-serif;
-    font-size:min(6.9vw,4.4vh);
+    font-size:min(6.4vw,4.0vh);
     font-weight:500;
     color:var(--dim);
     letter-spacing:0;
-    text-align:center;
     line-height:1.35;
-    max-width:96vw;
+    text-shadow:0 2px 16px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.6);
   }
   @media (orientation:landscape){
-    #date{font-size:min(3.6vw,8vh)}
+    main{top:calc(env(safe-area-inset-top) + 3vh)}
+    #date{font-size:min(3.2vw,6.5vh)}
   }
+  #pick{
+    position:fixed;z-index:3;
+    bottom:calc(env(safe-area-inset-bottom) + 3.2vh);
+    left:50%;transform:translateX(-50%);
+    width:48px;height:48px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.28);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    color:rgba(255,255,255,.85);
+    opacity:.62;transition:opacity .2s,transform .2s;
+    cursor:pointer;
+  }
+  #pick:active{opacity:1;transform:translateX(-50%) scale(.94)}
+  #pick svg{width:22px;height:22px;display:block}
+  #toast{
+    position:fixed;z-index:4;left:50%;transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom) + 12vh);
+    background:rgba(0,0,0,.66);color:#fff;
+    font-family:ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif;
+    font-size:14px;padding:9px 16px;border-radius:20px;
+    opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;
+  }
+  #toast.on{opacity:1}
 </style>
 </head>
 <body>
+<img id="bg" alt="" src="photo.jpg">
+<div id="shade"></div>
 <main>
   <div class="time"><span id="hm">--:--</span><span id="sec">--</span><span id="ap"></span></div>
   <div id="date">&#160;</div>
 </main>
+<button id="pick" type="button" aria-label="تغيير الصورة">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="4.5" width="18" height="15" rx="2.5"></rect>
+    <circle cx="8.5" cy="9.5" r="1.6"></circle>
+    <path d="M4 17l4.5-4.2 3.6 3.2 3.1-2.6L20 17.5"></path>
+  </svg>
+</button>
+<div id="toast"></div>
+<input id="file" type="file" accept="image/*" hidden>
 <script>
 (function(){
   var AR='\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
@@ -87,13 +123,19 @@
   var sec=document.getElementById('sec');
   var ap=document.getElementById('ap');
   var dateEl=document.getElementById('date');
+  var bg=document.getElementById('bg');
+  var pick=document.getElementById('pick');
+  var fileInput=document.getElementById('file');
+  var toastEl=document.getElementById('toast');
+  var timeEl=document.querySelector('.time');
+  var DEFAULT_PHOTO='photo.jpg';
   var arabic=false;
   try{ arabic = localStorage.getItem('clockDigits')==='ar'; }catch(e){}
   var fmtLatn=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   var fmtArab=new Intl.DateTimeFormat('ar-EG-u-nu-arab',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
   function num(n){ var s=String(n); if(!arabic) return s; var o=''; for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i)-48; o += (c>=0&&c<=9)?AR.charAt(c):s.charAt(i);} return o; }
   function pad(n){ return n<10?('0'+n):String(n); }
-  var timeEl=document.querySelector('.time');
   function fit(){
     timeEl.style.fontSize='';
     var avail=document.querySelector('main').clientWidth;
@@ -113,29 +155,123 @@
     dateEl.textContent = (arabic?fmtArab:fmtLatn).format(d);
     document.title = num(h12)+':'+num(pad(d.getMinutes()))+' \u00b7 \u0627\u0644\u0633\u0627\u0639\u0629';
   }
-  render();
-  fit();
-  window.addEventListener('resize',fit);
-  window.addEventListener('orientationchange',function(){ setTimeout(fit,150); });
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-  setInterval(render,200);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+  function toast(msg){
+    toastEl.textContent=msg; toastEl.classList.add('on');
+    clearTimeout(toast._t); toast._t=setTimeout(function(){ toastEl.classList.remove('on'); },2200);
+  }
+
+  /* ---- photo storage (IndexedDB, falls back to localStorage) ---- */
+  var DB='clockdb', STORE='kv', dbp=null;
+  function db(){
+    if(dbp) return dbp;
+    dbp=new Promise(function(res,rej){
+      if(!window.indexedDB) return rej('no idb');
+      var r=indexedDB.open(DB,1);
+      r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+      r.onsuccess=function(){ res(r.result); };
+      r.onerror=function(){ rej(r.error); };
+    });
+    return dbp;
+  }
+  function store(mode,fn){
+    return db().then(function(d){
+      return new Promise(function(res,rej){
+        var tx=d.transaction(STORE,mode), st=tx.objectStore(STORE), rq=fn(st);
+        tx.oncomplete=function(){ res(rq&&rq.result); };
+        tx.onerror=function(){ rej(tx.error); };
+      });
+    });
+  }
+  function getPhoto(){
+    return store('readonly',function(st){ return st.get('photo'); })
+      .then(function(v){ return v || null; })
+      .catch(function(){
+        try{ return localStorage.getItem('clockPhoto'); }catch(e){ return null; }
+      });
+  }
+  function setPhoto(dataUrl){
+    return store('readwrite',function(st){ return st.put(dataUrl,'photo'); })
+      .catch(function(){ try{ localStorage.setItem('clockPhoto',dataUrl); }catch(e){} });
+  }
+  function clearPhoto(){
+    return store('readwrite',function(st){ return st.delete('photo'); })
+      .catch(function(){ try{ localStorage.removeItem('clockPhoto'); }catch(e){} });
+  }
+  function applyPhoto(){
+    getPhoto().then(function(v){ bg.src = v || DEFAULT_PHOTO; });
+  }
+
+  /* shrink the chosen image before storing it */
+  function processFile(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file);
+      var img=new Image();
+      img.onload=function(){
+        var MAX=1400;
+        var w=img.naturalWidth, h=img.naturalHeight;
+        var k=Math.min(1, MAX/Math.max(w,h));
+        var cw=Math.round(w*k), ch=Math.round(h*k);
+        var c=document.createElement('canvas'); c.width=cw; c.height=ch;
+        c.getContext('2d').drawImage(img,0,0,cw,ch);
+        URL.revokeObjectURL(url);
+        try{ res(c.toDataURL('image/jpeg',0.86)); }catch(e){ rej(e); }
+      };
+      img.onerror=function(e){ URL.revokeObjectURL(url); rej(e); };
+      img.src=url;
+    });
+  }
+
+  /* ---- interactions ---- */
+  pick.addEventListener('click',function(e){
+    e.stopPropagation();
+    fileInput.click();
+  });
+  fileInput.addEventListener('change',function(){
+    var f=fileInput.files && fileInput.files[0];
+    if(!f) return;
+    processFile(f).then(function(dataUrl){
+      bg.src=dataUrl;
+      return setPhoto(dataUrl);
+    }).then(function(){ toast('\u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u062a\u063a\u064a\u0631\u062a'); })
+      .catch(function(){ toast('\u0645\u0639\u0631\u0641\u062a\u0634 \u0623\u062d\u0645\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); });
+    fileInput.value='';
+  });
+  /* long-press the photo button to go back to the original photo */
+  var lpTimer=null, lpFired=false;
+  pick.addEventListener('pointerdown',function(){
+    lpFired=false;
+    lpTimer=setTimeout(function(){
+      lpFired=true;
+      clearPhoto().then(function(){ bg.src=DEFAULT_PHOTO; toast('\u0631\u062c\u0639\u062a \u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u0644\u0623\u0635\u0644\u064a\u0629'); });
+    },700);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+    pick.addEventListener(ev,function(){ clearTimeout(lpTimer); });
+  });
+  pick.addEventListener('click',function(e){ if(lpFired){ e.stopImmediatePropagation(); lpFired=false; } },true);
+
   document.addEventListener('click',function(){
     arabic=!arabic;
     try{ localStorage.setItem('clockDigits', arabic?'ar':'latn'); }catch(e){}
     render(); fit();
   });
-  // keep the screen on while the clock is open
-  var lock=null;
+
+  render(); fit(); applyPhoto();
+  window.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',function(){ setTimeout(fit,150); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  setInterval(render,200);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) render(); });
+
+  /* keep the screen on while the clock is open */
   function keepAwake(){
     try{
-      if(navigator.wakeLock && navigator.wakeLock.request){
-        navigator.wakeLock.request('screen').then(function(l){ lock=l; }).catch(function(){});
-      }
+      if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').catch(function(){}); }
     }catch(e){}
   }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) keepAwake(); });
   keepAwake();
+
   if('serviceWorker' in navigator){
     window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   }
