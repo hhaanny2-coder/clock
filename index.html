@@ -332,8 +332,13 @@
     ctx.beginPath();
     ctx.moveTo(-len*0.14,-w*0.42); ctx.lineTo(len*0.80,-w*0.42); ctx.lineTo(len,0);
     ctx.lineTo(len*0.80,w*0.42); ctx.lineTo(-len*0.14,w*0.42); ctx.closePath();
+    ctx.shadowColor='rgba(0,0,0,.7)'; ctx.shadowBlur=w*1.1; ctx.shadowOffsetY=w*0.18;
     ctx.fillStyle=col; ctx.fill();
-    ctx.lineWidth=Math.max(.6,w*0.18); ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.stroke();
+    ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+    ctx.lineWidth=Math.max(.8,w*0.22); ctx.strokeStyle='rgba(38,24,8,.85)'; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(len*0.06,0); ctx.lineTo(len*0.74,0);
+    ctx.lineWidth=Math.max(.5,w*0.16); ctx.strokeStyle='rgba(255,248,225,.55)'; ctx.stroke();
     ctx.restore();
   }
   function drawGearDial(t){
@@ -380,14 +385,16 @@
     var md=d.getMinutes()*Math.PI/30 + d.getSeconds()*Math.PI/1800;
     var hd=(d.getHours()%12)*Math.PI/6 + d.getMinutes()*Math.PI/360;
     ctx.save(); ctx.translate(cx,cy);
-    drawHand(ctx,R*0.50,R*0.070,hd,'#241e16');
-    drawHand(ctx,R*0.72,R*0.052,md,'#241e16');
+    drawHand(ctx,R*0.50,R*0.070,hd,'#f4e8cd');
+    drawHand(ctx,R*0.72,R*0.052,md,'#f4e8cd');
     ctx.save(); ctx.rotate(sd-Math.PI/2);
     ctx.beginPath(); ctx.moveTo(-R*0.16,0); ctx.lineTo(R*0.80,0);
-    ctx.lineWidth=Math.max(1,R*0.014); ctx.strokeStyle='#d9b56a'; ctx.stroke();
+    ctx.lineWidth=Math.max(1.4,R*0.018); ctx.strokeStyle='#e05a3e'; ctx.lineCap='round'; ctx.stroke();
+    ctx.lineCap='butt';
     ctx.restore();
-    ctx.beginPath(); ctx.arc(0,0,R*0.052,0,Math.PI*2); ctx.fillStyle='#d9b56a'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0,0,R*0.022,0,Math.PI*2); ctx.fillStyle='#3a2a12'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,R*0.052,0,Math.PI*2); ctx.fillStyle='#f4e8cd'; ctx.fill();
+    ctx.lineWidth=Math.max(1,R*0.012); ctx.strokeStyle='rgba(38,24,8,.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,R*0.020,0,Math.PI*2); ctx.fillStyle='#e05a3e'; ctx.fill();
     ctx.restore();
   }
   function gearFrame(ts){
