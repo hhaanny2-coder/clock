@@ -14,25 +14,25 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#000}
+  html,body{height:100%;height:100dvh;width:100%;width:100dvw;overflow:hidden;background:#000;overscroll-behavior:none;touch-action:manipulation}
   body{
     color:#fff;
     font-family:"SF Mono",ui-monospace,"Roboto Mono","DejaVu Sans Mono",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
     font-variant-numeric:tabular-nums;
     user-select:none;-webkit-user-select:none;
   }
-  #bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0%;z-index:0}
+  #bg{position:fixed;inset:0;width:100%;width:100dvw;height:100%;height:100dvh;object-fit:cover;object-position:50% 0%;z-index:0}
   #shade{position:fixed;inset:0;z-index:1;pointer-events:none;
     background:linear-gradient(180deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.52) 16%,rgba(0,0,0,.18) 34%,rgba(0,0,0,0) 50%)}
   body:not([data-face="photo"]) #bg,body:not([data-face="photo"]) #shade{display:none}
   #clock{
-    position:fixed;inset:0;z-index:2;
+    position:fixed;inset:0;z-index:2;width:100vw;width:100dvw;height:100vh;height:100dvh;
     display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
-    padding:calc(env(safe-area-inset-top) + 5vh) 6vw calc(env(safe-area-inset-bottom) + 11vh);
+    padding:calc(env(safe-area-inset-top) + 3.5vh) calc(env(safe-area-inset-right) + 4.5vw) calc(env(safe-area-inset-bottom) + 9vh) calc(env(safe-area-inset-left) + 4.5vw);
   }
   .time{
     display:flex;align-items:baseline;justify-content:center;direction:ltr;
-    font-size:min(42vw,34vh);font-weight:500;line-height:.95;letter-spacing:-.02em;white-space:nowrap;
+    font-size:min(44vw,37vh);font-weight:500;line-height:.95;letter-spacing:-.02em;white-space:nowrap;
   }
   #sec{font-size:.30em;font-weight:400;color:rgba(255,255,255,.62);margin-inline-start:.16em;position:relative;top:-.06em;letter-spacing:0}
   #ap{font-size:.22em;font-weight:400;color:rgba(255,255,255,.78);margin-inline-start:.20em;position:relative;top:-.10em;letter-spacing:0}
@@ -43,7 +43,7 @@
   }
   /* ---- face: photo (his picture) ---- */
   body[data-face="photo"] #clock{justify-content:flex-start;align-items:flex-end;text-align:right;
-    padding-top:calc(env(safe-area-inset-top) + 4.2vh)}
+    padding-top:calc(env(safe-area-inset-top) + 3.2vh)}
   body[data-face="photo"] .time{text-shadow:0 2px 24px rgba(0,0,0,.72),0 1px 4px rgba(0,0,0,.55)}
   body[data-face="photo"] #date{text-shadow:0 2px 16px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.6)}
   /* ---- face: night (minimal dark) ---- */
@@ -67,7 +67,8 @@
   /* ---- face: analog ---- */
   body[data-face="analog"]{background:radial-gradient(120% 90% at 50% 25%,#1b1f25 0%,#101216 60%,#08090b 100%)}
   body[data-face="analog"] .time{display:none}
-  body[data-face="analog"] #dial{display:block;width:min(80vw,46vh);height:auto;margin-bottom:2.6vh}
+  body[data-face="analog"] #clock{justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 2vh) 0 calc(env(safe-area-inset-bottom) + 8.5vh)}
+  body[data-face="analog"] #dial{display:block;width:min(92vw,62vh);height:auto;margin:0}
   body[data-face="analog"] #date{color:#8b929c}
   #dial{display:none}
   .df{fill:none;stroke:#2a2f36;stroke-width:1.6}
@@ -81,9 +82,10 @@
   /* ---- face: gear (steampunk) ---- */
   body[data-face="gear"]{background:radial-gradient(120% 90% at 50% 28%,#141210 0%,#070606 55%,#000 100%)}
   body[data-face="gear"] .time{display:none}
-  body[data-face="gear"] #gearCanvas{display:block;width:min(90vw,50vh);height:auto;margin-bottom:2.4vh;
+  body[data-face="gear"] #clock{justify-content:space-evenly;padding:calc(env(safe-area-inset-top) + 2vh) 0 calc(env(safe-area-inset-bottom) + 8.5vh)}
+  body[data-face="gear"] #gearCanvas{display:block;width:min(97vw,68vh);height:auto;margin:0;
     filter:drop-shadow(0 10px 26px rgba(0,0,0,.65))}
-  body[data-face="gear"] #date{color:#c9a25a;font-size:min(6.6vw,4.1vh)}
+  body[data-face="gear"] #date{color:#c9a25a;font-size:min(7.2vw,4.6vh)}
   #gearCanvas{display:none}
   /* ---- face: neon ---- */
   body[data-face="neon"]{background:radial-gradient(120% 90% at 50% 30%,#0a1420 0%,#04060a 62%,#000 100%)}
@@ -93,7 +95,7 @@
   body[data-face="neon"] #ap{color:#ff8fe0}
   body[data-face="neon"] #date{color:#8fd7e8;text-shadow:0 0 12px rgba(80,230,255,.45)}
   /* ---- bottom bar ---- */
-  #bar{position:fixed;z-index:6;bottom:calc(env(safe-area-inset-bottom) + 3.2vh);left:50%;transform:translateX(-50%);display:flex;gap:12px}
+  #bar{position:fixed;z-index:6;bottom:calc(env(safe-area-inset-bottom) + 2.4vh);left:50%;transform:translateX(-50%);display:flex;gap:12px}
   #bar button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     color:rgba(255,255,255,.85);opacity:.62;cursor:pointer;transition:opacity .2s,transform .15s}
