@@ -78,6 +78,13 @@
   .hand.m{stroke-width:3}
   .hand.s{stroke:#ff5f5f;stroke-width:1.4}
   .cap{fill:#f2f6fb}
+  /* ---- face: gear (steampunk) ---- */
+  body[data-face="gear"]{background:radial-gradient(120% 90% at 50% 28%,#2b221a 0%,#171210 58%,#090705 100%)}
+  body[data-face="gear"] .time{display:none}
+  body[data-face="gear"] #gearCanvas{display:block;width:min(90vw,50vh);height:auto;margin-bottom:2.4vh;
+    filter:drop-shadow(0 10px 26px rgba(0,0,0,.65))}
+  body[data-face="gear"] #date{color:#c9a25a;font-size:min(6.6vw,4.1vh)}
+  #gearCanvas{display:none}
   /* ---- face: neon ---- */
   body[data-face="neon"]{background:radial-gradient(120% 90% at 50% 30%,#0a1420 0%,#04060a 62%,#000 100%)}
   body[data-face="neon"] .time{color:#9df7ff;font-weight:600;font-size:min(44vw,36vh);
@@ -119,6 +126,11 @@
   .m-analog i::before{content:"";position:absolute;left:50%;top:50%;width:2px;height:11px;background:#c9d2dc;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(40deg)}
   .m-analog i::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:14px;background:#fff;transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(160deg)}
   .m-neon{background:#04060a;color:#9df7ff;text-shadow:0 0 8px rgba(80,230,255,.95),0 0 18px rgba(255,90,200,.5)}
+  .m-gear{background:radial-gradient(120% 90% at 50% 30%,#2b221a,#0a0806)}
+  .card.wide{grid-column:1/-1;display:flex;align-items:center;gap:12px;text-align:start;padding:7px 8px}
+  .card.wide .mini{width:74px;height:52px;flex:0 0 auto}
+  .card.wide .cname{margin:0;font-size:12.5px}
+  .m-gear svg{display:block}
   .digits{display:flex;gap:8px;justify-content:center;margin-top:14px}
   .chip{background:#1b1f26;border:1px solid #2a313b;border-radius:20px;color:#cfd6df;padding:7px 18px;font:inherit;font-size:13px;cursor:pointer}
   .chip[aria-pressed="true"]{background:#5aa9ff;border-color:#5aa9ff;color:#08111c}
@@ -137,6 +149,7 @@
     <line id="sh" class="hand s" x1="100" y1="100" x2="100" y2="24"></line>
     <circle class="cap" cx="100" cy="100" r="3.4"></circle>
   </svg>
+  <canvas id="gearCanvas" width="320" height="320" aria-hidden="true"></canvas>
   <div class="time"><span id="hm">--:--</span><span id="sec">--</span><span id="ap"></span></div>
   <div id="date">&#160;</div>
 </main>
@@ -166,6 +179,7 @@
       <button class="card" data-face="light" type="button"><div class="mini m-light">12:34</div><div class="cname">نهاري</div></button>
       <button class="card" data-face="analog" type="button"><div class="mini m-analog"><i></i></div><div class="cname">عقارب</div></button>
       <button class="card" data-face="neon" type="button"><div class="mini m-neon">12:34</div><div class="cname">نيون</div></button>
+      <button class="card wide" data-face="gear" type="button"><div class="mini m-gear"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><g fill="#c9a25a"><circle cx="20" cy="20" r="10.5"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(0 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(45 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(90 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(135 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(180 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(225 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(270 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(315 20 20)"/></g><circle cx="20" cy="20" r="3.6" fill="#17110c"/></svg></div><div class="cname">تروس</div></button>
     </div>
     <div class="digits">
       <button class="chip" id="digLatn" type="button">123</button>
@@ -178,7 +192,7 @@
 <script>
 (function(){
   var AR='\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
-  var FACES=['photo','night','arabic','light','analog','neon'];
+  var FACES=['photo','night','arabic','light','analog','neon','gear'];
   var hm=document.getElementById('hm'), sec=document.getElementById('sec'), ap=document.getElementById('ap');
   var dateEl=document.getElementById('date'), bg=document.getElementById('bg');
   var timeEl=document.querySelector('.time'), clockEl=document.getElementById('clock');
@@ -200,6 +214,8 @@
   var fmtLatn=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   var fmtArab=new Intl.DateTimeFormat('ar-EG-u-nu-arab',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
+  var tfixed=(location.search.match(/[?&]t=(\d{1,2}):(\d{2})(?::(\d{2}))?/)||[]);
+  function now(){ if(tfixed[1]){ var d=new Date(); d.setHours(+tfixed[1],+tfixed[2],+(tfixed[3]||0),0); return d; } return new Date(); }
   function pad(n){ return n<10?('0'+n):String(n); }
   function conv(s, arab){
     s=String(s); if(!arab) return s;
@@ -208,7 +224,7 @@
   function useArab(){ return face==='arabic' || digits==='arab'; }
 
   function fit(){
-    if(face==='analog') return;
+    if(face==='analog'||face==='gear') return;
     timeEl.style.fontSize='';
     var cs=getComputedStyle(clockEl);
     var avail=clockEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -219,7 +235,7 @@
     }
   }
   function render(){
-    var d=new Date(), h=d.getHours(), h12=h%12; if(h12===0) h12=12;
+    var d=now(), h=d.getHours(), h12=h%12; if(h12===0) h12=12;
     var arab=useArab();
     hm.textContent=conv(h12,arab)+':'+conv(pad(d.getMinutes()),arab);
     sec.textContent=conv(pad(d.getSeconds()),arab);
@@ -245,6 +261,7 @@
     for(var i=0;i<cards.length;i++) cards[i].setAttribute('aria-pressed', cards[i].getAttribute('data-face')===f?'true':'false');
     if(save!==false) ls('clockFace',f);
     render();
+    if(f==='gear') startGear(); else stopGear();
     requestAnimationFrame(fit);
   }
   function applyDigits(d){
@@ -266,6 +283,121 @@
       g.appendChild(l);
     }
   })();
+  /* ---- steampunk gear face (canvas) ---- */
+  var gcv=document.getElementById('gearCanvas'), gctx=gcv?gcv.getContext('2d'):null;
+  var graf=null, gT0=0;
+  var ROMAN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  function brassGrad(ctx,r){
+    var g=ctx.createLinearGradient(-r,-r,r,r);
+    g.addColorStop(0,'#eed49a'); g.addColorStop(.28,'#c9a058');
+    g.addColorStop(.56,'#8d6a2c'); g.addColorStop(.80,'#5d4318'); g.addColorStop(1,'#b18b46');
+    return g;
+  }
+  function gearSize(){
+    var rect=gcv.getBoundingClientRect(), s=Math.round(rect.width||300);
+    var dpr=Math.min(3,window.devicePixelRatio||1), px=Math.round(s*dpr);
+    if(gcv.width!==px){ gcv.width=px; gcv.height=px; }
+    gctx.setTransform(dpr,0,0,dpr,0,0);
+    return s;
+  }
+  function drawGear(ctx,cx,cy,r,teeth,ang){
+    var inner=r*0.74, step=Math.PI*2/teeth;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang);
+    ctx.beginPath();
+    for(var i=0;i<teeth;i++){
+      var a=i*step;
+      ctx.lineTo(Math.cos(a)*inner, Math.sin(a)*inner);
+      ctx.lineTo(Math.cos(a+step*0.16)*inner, Math.sin(a+step*0.16)*inner);
+      ctx.lineTo(Math.cos(a+step*0.30)*r, Math.sin(a+step*0.30)*r);
+      ctx.lineTo(Math.cos(a+step*0.62)*r, Math.sin(a+step*0.62)*r);
+      ctx.lineTo(Math.cos(a+step*0.76)*inner, Math.sin(a+step*0.76)*inner);
+    }
+    ctx.closePath();
+    ctx.fillStyle=brassGrad(ctx,r); ctx.fill();
+    ctx.lineWidth=Math.max(.8,r*0.045); ctx.strokeStyle='rgba(52,34,10,.65)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,r*0.40,0,Math.PI*2); ctx.fillStyle='rgba(58,40,14,.5)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,r*0.56,0,Math.PI*2);
+    ctx.lineWidth=r*0.10; ctx.strokeStyle='rgba(238,212,154,.55)'; ctx.stroke();
+    for(var k=0;k<4;k++){
+      var aa=k*Math.PI/2+0.4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(aa)*r*0.16,Math.sin(aa)*r*0.16);
+      ctx.lineTo(Math.cos(aa)*r*0.54,Math.sin(aa)*r*0.54);
+      ctx.lineWidth=r*0.085; ctx.strokeStyle='rgba(238,212,154,.45)'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(0,0,r*0.13,0,Math.PI*2); ctx.fillStyle='#241a0e'; ctx.fill();
+    ctx.restore();
+  }
+  function drawHand(ctx,len,w,ang,col){
+    ctx.save(); ctx.rotate(ang-Math.PI/2);
+    ctx.beginPath();
+    ctx.moveTo(-len*0.14,-w*0.42); ctx.lineTo(len*0.80,-w*0.42); ctx.lineTo(len,0);
+    ctx.lineTo(len*0.80,w*0.42); ctx.lineTo(-len*0.14,w*0.42); ctx.closePath();
+    ctx.fillStyle=col; ctx.fill();
+    ctx.lineWidth=Math.max(.6,w*0.18); ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.stroke();
+    ctx.restore();
+  }
+  function drawGearDial(t){
+    if(!gctx) return;
+    var S=gearSize(), cx=S/2, cy=S/2, R=S*0.47, ctx=gctx, i;
+    ctx.clearRect(0,0,S,S);
+    var disc=ctx.createRadialGradient(cx,cy,R*0.05,cx,cy,R*0.85);
+    disc.addColorStop(0,'#2c2219'); disc.addColorStop(.65,'#1a1410'); disc.addColorStop(1,'#0d0a07');
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.85,0,Math.PI*2); ctx.fillStyle=disc; ctx.fill();
+    var rim=ctx.createLinearGradient(0,0,S,S);
+    rim.addColorStop(0,'#6a6153'); rim.addColorStop(.35,'#3b352c');
+    rim.addColorStop(.62,'#544c40'); rim.addColorStop(1,'#2b2721');
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.955,0,Math.PI*2); ctx.lineWidth=R*0.085; ctx.strokeStyle=rim; ctx.stroke();
+    for(i=0;i<24;i++){
+      var ra=i*Math.PI/12, rr=R*0.955;
+      ctx.beginPath(); ctx.arc(cx+Math.cos(ra)*rr, cy+Math.sin(ra)*rr, R*0.012,0,Math.PI*2);
+      ctx.fillStyle=(i%2)?'#7b7160':'#2e2a23'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.845,0,Math.PI*2); ctx.lineWidth=R*0.03; ctx.strokeStyle='#332e26'; ctx.stroke();
+    for(i=0;i<12;i++){
+      var sa=i*Math.PI/6;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(sa)*R*0.80, cy+Math.sin(sa)*R*0.80);
+      ctx.lineTo(cx+Math.cos(sa)*R*0.90, cy+Math.sin(sa)*R*0.90);
+      ctx.lineWidth=R*0.016; ctx.strokeStyle='#8a6f3d'; ctx.stroke();
+    }
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font='700 '+(R*0.175).toFixed(1)+'px "Times New Roman",Georgia,serif';
+    for(i=0;i<12;i++){
+      var na=-Math.PI/2 + i*Math.PI/6, nr=R*0.735;
+      ctx.save(); ctx.translate(cx+Math.cos(na)*nr, cy+Math.sin(na)*nr); ctx.rotate(na+Math.PI/2);
+      ctx.shadowColor='rgba(0,0,0,.8)'; ctx.shadowBlur=R*0.03;
+      ctx.lineWidth=Math.max(1,R*0.012); ctx.strokeStyle='rgba(20,12,4,.85)'; ctx.strokeText(ROMAN[i],0,0);
+      ctx.fillStyle='#d9b46a'; ctx.fillText(ROMAN[i],0,0); ctx.restore();
+    }
+    ctx.shadowBlur=0;
+    drawGear(ctx, cx, cy-R*0.33, R*0.16, 11, -t*0.34);
+    drawGear(ctx, cx, cy+R*0.31, R*0.15, 10, t*0.40);
+    drawGear(ctx, cx-R*0.32, cy+R*0.05, R*0.105, 9, -t*0.52);
+    drawGear(ctx, cx+R*0.32, cy-R*0.04, R*0.10, 9, t*0.58);
+    drawGear(ctx, cx, cy, R*0.255, 14, t*0.22);
+    var d=now();
+    var sd=d.getSeconds()*Math.PI/30 + d.getMilliseconds()*Math.PI/30000;
+    var md=d.getMinutes()*Math.PI/30 + d.getSeconds()*Math.PI/1800;
+    var hd=(d.getHours()%12)*Math.PI/6 + d.getMinutes()*Math.PI/360;
+    ctx.save(); ctx.translate(cx,cy);
+    drawHand(ctx,R*0.50,R*0.070,hd,'#241e16');
+    drawHand(ctx,R*0.72,R*0.052,md,'#241e16');
+    ctx.save(); ctx.rotate(sd-Math.PI/2);
+    ctx.beginPath(); ctx.moveTo(-R*0.16,0); ctx.lineTo(R*0.80,0);
+    ctx.lineWidth=Math.max(1,R*0.014); ctx.strokeStyle='#d9b56a'; ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(0,0,R*0.052,0,Math.PI*2); ctx.fillStyle='#d9b56a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,R*0.022,0,Math.PI*2); ctx.fillStyle='#3a2a12'; ctx.fill();
+    ctx.restore();
+  }
+  function gearFrame(ts){
+    if(face!=='gear' || document.hidden){ graf=null; return; }
+    if(!gT0) gT0=ts;
+    drawGearDial((ts-gT0)/1000);
+    graf=requestAnimationFrame(gearFrame);
+  }
+  function startGear(){ if(graf) return; gT0=0; graf=requestAnimationFrame(gearFrame); }
+  function stopGear(){ if(graf){ cancelAnimationFrame(graf); graf=null; } }
   /* ---- photo storage ---- */
   var DB='clockdb', STORE='kv', dbp=null;
   function db(){
@@ -367,10 +499,11 @@
   if(!ls('clockSheetSeen') && !/[?&]sheet=0/.test(location.search)){ ls('clockSheetSeen','1'); setTimeout(openSheet,600); }
 
   window.addEventListener('resize',fit);
+  window.addEventListener('resize',function(){ if(face==='gear') drawGearDial(0); });
   window.addEventListener('orientationchange',function(){ setTimeout(fit,150); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   setInterval(render,200);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ render(); fit(); } });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ render(); fit(); if(face==='gear') startGear(); } });
 
   function keepAwake(){
     try{ if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').catch(function(){}); } }catch(e){}
