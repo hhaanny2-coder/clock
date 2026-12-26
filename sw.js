@@ -1,4 +1,4 @@
-var CACHE='clock-v8';
+var CACHE='clock-v9';
 var SHELL=['./','./index.html','./manifest.webmanifest','./background.jpg','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
