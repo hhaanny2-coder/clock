@@ -1,5 +1,5 @@
-var CACHE='clock-v1';
-var SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
+var CACHE='clock-v2';
+var SHELL=['./','./index.html','./manifest.webmanifest','./photo.jpg','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).catch(function(){}));
