@@ -102,7 +102,7 @@
 </style>
 </head>
 <body>
-<img id="bg" alt="" src="photo.jpg">
+<img id="bg" alt="" src="background.jpg">
 <div id="shade"></div>
 <main>
   <div class="time"><span id="hm">--:--</span><span id="sec">--</span><span id="ap"></span></div>
@@ -129,7 +129,7 @@
   var fileInput=document.getElementById('file');
   var toastEl=document.getElementById('toast');
   var timeEl=document.querySelector('.time');
-  var DEFAULT_PHOTO='photo.jpg';
+  var DEFAULT_PHOTO='background.jpg';
   var arabic=false;
   try{ arabic = localStorage.getItem('clockDigits')==='ar'; }catch(e){}
   var fmtLatn=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
