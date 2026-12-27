@@ -102,6 +102,13 @@
   body[data-face="neon"] #sec{color:#ff8fe0;text-shadow:0 0 14px rgba(255,90,200,.75)}
   body[data-face="neon"] #ap{color:#ff8fe0}
   body[data-face="neon"] #date{color:#8fd7e8;text-shadow:0 0 12px rgba(80,230,255,.45)}
+  /* ---- face: seg (LED digits running along the phone's length) ---- */
+  body[data-face="seg"]{background:#000}
+  body[data-face="seg"] .time,body[data-face="seg"] #date,body[data-face="seg"] #dial,body[data-face="seg"] #gearCanvas{display:none}
+  #segCanvas{display:none;position:fixed;inset:0;width:100vw;width:100dvw;height:100vh;height:100dvh;z-index:2;pointer-events:none}
+  body[data-face="seg"] #segCanvas{display:block}
+  .m-seg{background:#000}
+  .mini canvas{display:block;width:100%;height:100%}
   /* ---- bottom bar ---- */
   #bar{position:fixed;inset:0;z-index:6;background:none;transition:opacity .45s ease;pointer-events:none}
   #bar.idle{opacity:0}
@@ -172,6 +179,7 @@
     <circle class="cap" cx="100" cy="100" r="3.4"></circle>
   </svg>
   <canvas id="gearCanvas" width="320" height="320" aria-hidden="true"></canvas>
+  <canvas id="segCanvas" aria-hidden="true"></canvas>
   <div class="time"><span id="hm">--:--</span><span id="sec">--</span><span id="ap"></span></div>
   <div id="date">&#160;</div>
 </main>
@@ -196,6 +204,7 @@
       <button class="card" data-face="light" type="button"><div class="mini m-light">12:34</div><div class="cname">نهاري</div></button>
       <button class="card" data-face="analog" type="button"><div class="mini m-analog"><i></i></div><div class="cname">عقارب</div></button>
       <button class="card" data-face="neon" type="button"><div class="mini m-neon">12:34</div><div class="cname">نيون</div></button>
+      <button class="card" data-face="seg" type="button"><div class="mini m-seg"><canvas class="segmini"></canvas></div><div class="cname">ديجيتال</div></button>
       <button class="card wide" data-face="gear" type="button"><div class="mini m-gear"><svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><g fill="#c9a25a"><circle cx="20" cy="20" r="10.5"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(0 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(45 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(90 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(135 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(180 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(225 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(270 20 20)"/><rect x="18" y="2.4" width="4" height="7" rx="1" transform="rotate(315 20 20)"/></g><circle cx="20" cy="20" r="3.6" fill="#17110c"/></svg></div><div class="cname">تروس</div></button>
     </div>
     <div class="digits">
@@ -210,7 +219,7 @@
 <script>
 (function(){
   var AR='\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669';
-  var FACES=['photo','night','arabic','light','analog','neon','gear'];
+  var FACES=['photo','night','arabic','light','analog','neon','seg','gear'];
   var hm=document.getElementById('hm'), sec=document.getElementById('sec'), ap=document.getElementById('ap');
   var dateEl=document.getElementById('date'), bg=document.getElementById('bg');
   var timeEl=document.querySelector('.time'), clockEl=document.getElementById('clock');
@@ -243,6 +252,11 @@
 
   /* the only control: the white comma dot, pinned to the exact centre of the clock */
   function dotCentre(){
+    if(face==='seg' && segBox){
+      var vw0=window.innerWidth||document.documentElement.clientWidth;
+      var vh0=window.innerHeight||document.documentElement.clientHeight;
+      return {x:Math.min(segBox.right+22, vw0-26), y:vh0/2};
+    }
     var el = (face==='analog') ? dial : (face==='gear' ? document.getElementById('gearCanvas') : null);
     if(el){
       var r=el.getBoundingClientRect();
@@ -264,7 +278,7 @@
   }
   function fit(){
     placeDot();
-    if(face==='analog'||face==='gear') return;
+    if(face==='analog'||face==='gear'||face==='seg') return;
     timeEl.style.fontSize='';
     var cs=getComputedStyle(clockEl);
     var avail=clockEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -302,6 +316,7 @@
     if(save!==false) ls('clockFace',f);
     render();
     if(f==='gear') startGear(); else stopGear();
+    if(f==='seg'){ startSeg(); segDrawMini(); } else stopSeg();
     updateHint();
     requestAnimationFrame(function(){ fit(); placeDot(); });
   }
@@ -475,6 +490,102 @@
   }
   function startGear(){ if(graf) return; gT0=0; graf=requestAnimationFrame(gearFrame); }
   function stopGear(){ if(graf){ cancelAnimationFrame(graf); graf=null; } }
+  /* ---- face: seg — 7-segment LED digits rotated 90° to run down the phone ---- */
+  var segCv=document.getElementById('segCanvas'), segCtx=segCv?segCv.getContext('2d'):null;
+  var segRaf=null, segBox=null, segKey='';
+  var SEGMAP={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg'};
+  function segPoly(ctx,p){ ctx.beginPath(); ctx.moveTo(p[0][0],p[0][1]); for(var i=1;i<p.length;i++) ctx.lineTo(p[i][0],p[i][1]); ctx.closePath(); ctx.fill(); }
+  function segDigit(ctx,x,y,w,h,ch){
+    var on=SEGMAP[ch]; if(!on) return;
+    var t=Math.max(1.4,h*0.175), e=t/2, gap=t*0.06;
+    var L=x+e, R=x+w-e, T=y+e, B=y+h-e, M=y+h/2;
+    function hz(x1,x2,cy){ var a=x1+gap, b=x2-gap;
+      segPoly(ctx,[[a,cy],[a+e,cy-e],[b-e,cy-e],[b,cy],[b-e,cy+e],[a+e,cy+e]]); }
+    function vt(cx,y1,y2){ var a=y1+gap, b=y2-gap;
+      segPoly(ctx,[[cx,a],[cx+e,a+e],[cx+e,b-e],[cx,b],[cx-e,b-e],[cx-e,a+e]]); }
+    if(on.indexOf('a')>=0) hz(L,R,T);
+    if(on.indexOf('g')>=0) hz(L,R,M);
+    if(on.indexOf('d')>=0) hz(L,R,B);
+    if(on.indexOf('f')>=0) vt(L,T,M);
+    if(on.indexOf('b')>=0) vt(R,T,M);
+    if(on.indexOf('e')>=0) vt(L,M,B);
+    if(on.indexOf('c')>=0) vt(R,M,B);
+  }
+  function segColon(ctx,cx,y,h,t){
+    var s=t*1.05;
+    [0.25,0.88].forEach(function(k){
+      var yy=y+h*k;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(cx-s/2,yy-s/2,s,s,s*0.22); else ctx.rect(cx-s/2,yy-s/2,s,s);
+      ctx.fill();
+    });
+  }
+  function segDrawMini(){
+    var cv=document.querySelector('.segmini'); if(!cv) return;
+    var r=cv.getBoundingClientRect(); if(r.width<4||r.height<4) return;
+    var dpr=Math.min(3,window.devicePixelRatio||1);
+    cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+    var ctx=cv.getContext('2d'); if(!ctx) return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,r.width,r.height);
+    var H=Math.min(r.height*0.60,r.width*0.70), W=0.69*H, gap=0.20*H, x0=-(2*W+gap)/2;
+    ctx.save(); ctx.translate(r.width/2,r.height/2); ctx.rotate(Math.PI/2);
+    ctx.fillStyle='#fff'; ctx.shadowColor='rgba(255,255,255,.55)'; ctx.shadowBlur=Math.max(2,H*0.08);
+    segDigit(ctx,x0,-H/2,W,H,'1');
+    segDigit(ctx,x0+W+gap,-H/2,W,H,'2');
+    ctx.restore();
+  }
+  function drawSeg(){
+    if(!segCtx) return;
+    var vw=window.innerWidth||document.documentElement.clientWidth;
+    var vh=window.innerHeight||document.documentElement.clientHeight;
+    var dpr=Math.min(3,window.devicePixelRatio||1);
+    var pw=Math.round(vw*dpr), ph=Math.round(vh*dpr);
+    var d=now();
+    var key=vw+'x'+vh+':'+d.getHours()+':'+d.getMinutes()+':'+d.getSeconds()+':'+dpr;
+    if(segCv.width!==pw||segCv.height!==ph){ segCv.width=pw; segCv.height=ph; key+='-r'; }
+    if(key===segKey) return;
+    segKey=key;
+    var ctx=segCtx;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,vw,vh);
+    var m=Math.max(14,Math.min(vw,vh)*0.055);
+    var H=(vh-2*m)/4.89;
+    if(H>vw-2*m) H=vw-2*m;
+    var Wb=0.69*H, gapD=0.20*H, colonW=0.58*H, gapSec=0.19*H, secS=0.51, Ws=0.69*secS*H, gapSs=0.06*H;
+    var Wu=4*Wb+3*gapD+colonW+gapSec+2*Ws+gapSs;
+    var x0=-Wu/2, y0=-H/2;
+    var h=d.getHours()%12; if(h===0) h=12;
+    var dig=[Math.floor(h/10),h%10,Math.floor(d.getMinutes()/10),d.getMinutes()%10,Math.floor(d.getSeconds()/10),d.getSeconds()%10];
+    ctx.save();
+    ctx.translate(vw/2,vh/2);
+    ctx.rotate(Math.PI/2);
+    ctx.fillStyle='#fff';
+    ctx.shadowColor='rgba(255,255,255,.62)';
+    ctx.shadowBlur=Math.max(3,H*0.062);
+    var x=x0;
+    segDigit(ctx,x,y0,Wb,H,String(dig[0])); x+=Wb+gapD;
+    segDigit(ctx,x,y0,Wb,H,String(dig[1])); x+=Wb+gapD;
+    segColon(ctx,x+colonW/2,y0,H,H*0.175); x+=colonW;
+    segDigit(ctx,x,y0,Wb,H,String(dig[2])); x+=Wb+gapD;
+    segDigit(ctx,x,y0,Wb,H,String(dig[3])); x+=Wb+gapSec;
+    var Hs=secS*H, ys=y0+H-Hs;
+    segDigit(ctx,x,ys,Ws,Hs,String(dig[4])); x+=Ws+gapSs;
+    segDigit(ctx,x,ys,Ws,Hs,String(dig[5]));
+    ctx.shadowBlur=0;
+    ctx.font='600 '+(H*0.155).toFixed(1)+'px ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif';
+    ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+    ctx.fillText(d.getHours()<12?'\u0635':'\u0645', x0+Wu, y0+H*0.155);
+    ctx.restore();
+    segBox={left:vw/2-H/2, right:vw/2+H/2, top:vh/2-Wu/2, bottom:vh/2+Wu/2};
+  }
+  function segFrame(){
+    if(face!=='seg'||document.hidden){ segRaf=null; return; }
+    drawSeg();
+    segRaf=requestAnimationFrame(segFrame);
+  }
+  function startSeg(){ if(segRaf) return; segKey=''; segRaf=requestAnimationFrame(segFrame); }
+  function stopSeg(){ if(segRaf){ cancelAnimationFrame(segRaf); segRaf=null; } }
   /* ---- photo storage ---- */
   var DB='clockdb', STORE='kv', dbp=null;
   function db(){
@@ -534,7 +645,7 @@
 
   /* ---- interactions ---- */
   design.addEventListener('click',function(e){ e.stopPropagation(); openSheet(); });
-  function openSheet(){ sheet.hidden=false; if(window.__barHold) window.__barHold(); }
+  function openSheet(){ sheet.hidden=false; if(window.__barHold) window.__barHold(); segDrawMini(); }
   function closeSheet(){ sheet.hidden=true; if(window.__barWake) window.__barWake(); }
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
   sheet.addEventListener('click',function(e){ if(e.target===sheet) closeSheet(); });
@@ -622,11 +733,11 @@
   if(!ls('clockSheetSeen') && !/[?&]sheet=0/.test(location.search)){ ls('clockSheetSeen','1'); setTimeout(openSheet,600); }
 
   window.addEventListener('resize',function(){ fit(); placeDot(); });
-  window.addEventListener('resize',function(){ if(face==='gear') drawGearDial(0); });
+  window.addEventListener('resize',function(){ if(face==='gear') drawGearDial(0); if(face==='seg'){ segKey=''; drawSeg(); placeDot(); } });
   window.addEventListener('orientationchange',function(){ setTimeout(function(){ fit(); placeDot(); },150); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   setInterval(render,200);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ render(); fit(); if(face==='gear') startGear(); } });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ render(); fit(); if(face==='gear') startGear(); if(face==='seg') startSeg(); } });
 
   function keepAwake(){
     try{ if(navigator.wakeLock && navigator.wakeLock.request){ navigator.wakeLock.request('screen').catch(function(){}); } }catch(e){}
