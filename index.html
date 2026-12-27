@@ -219,7 +219,7 @@
   var sheet=document.getElementById('sheet');
   var digLatn=document.getElementById('digLatn'), digArab=document.getElementById('digArab');
   var dial=document.getElementById('dial'), hh=document.getElementById('hh'), mh=document.getElementById('mh'), sh=document.getElementById('sh');
-  var hintEl=document.getElementById('hint');
+  var hintEl=document.getElementById('hint'), hasPhoto=false;
   var face='photo', digits='latn';
 
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
@@ -302,6 +302,7 @@
     if(save!==false) ls('clockFace',f);
     render();
     if(f==='gear') startGear(); else stopGear();
+    updateHint();
     requestAnimationFrame(function(){ fit(); placeDot(); });
   }
   function applyDigits(d){
@@ -503,7 +504,9 @@
   }
   function setPhoto(u){ return store('readwrite',function(st){ return st.put(u,'photo'); }).catch(function(){ ls('clockPhoto',u); }); }
   function clearPhoto(){ return store('readwrite',function(st){ return st.delete('photo'); }).catch(function(){ ls('clockPhoto',''); }); }
+  function updateHint(){ if(hintEl) hintEl.hidden = !(face==='photo' && !hasPhoto); }
   function showPhoto(u){
+    hasPhoto=!!u;
     if(u){
       bg.src=u; document.body.removeAttribute('data-nophoto');
       var m=document.querySelector('.m-photo'); if(m) m.style.background='url('+u+') center 28%/cover';
@@ -511,7 +514,7 @@
       bg.removeAttribute('src'); document.body.setAttribute('data-nophoto','1');
       var m2=document.querySelector('.m-photo'); if(m2) m2.style.background='';
     }
-    if(hintEl) hintEl.hidden = !!u;
+    updateHint();
   }
   function applyPhoto(){ getPhoto().then(showPhoto); }
   function processFile(file){
