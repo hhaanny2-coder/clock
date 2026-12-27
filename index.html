@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-build="b21-2026-12-27T2059">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -746,8 +746,24 @@
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) keepAwake(); });
   keepAwake();
 
+  /* ---- build stamp + self-updating service worker ---- */
+  window.__build=document.documentElement.getAttribute('data-build');
+  try{ console.log('clock build '+window.__build); }catch(e){}
   if('serviceWorker' in navigator){
-    window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+    var swReg=null, swHadController=!!navigator.serviceWorker.controller, swReloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      if(!swHadController){ swHadController=true; return; }
+      if(swReloaded) return; swReloaded=true;
+      try{ location.reload(); }catch(e){}
+    });
+    function swUpdate(){ try{ if(swReg) swReg.update(); }catch(e){} }
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
+        swReg=r; swUpdate();
+      }).catch(function(){});
+    });
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) swUpdate(); });
+    setInterval(swUpdate,20*60*1000);
   }
 })();
 </script>
