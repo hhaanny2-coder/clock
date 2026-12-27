@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="b22-2026-12-27T2102">
+<html lang="ar" dir="rtl" data-build="b23-2026-12-27T2227">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -110,18 +110,16 @@
   .m-seg{background:#000}
   .mini canvas{display:block;width:100%;height:100%}
   /* ---- bottom bar ---- */
-  #bar{position:fixed;inset:0;z-index:6;background:none;transition:opacity .45s ease;pointer-events:none}
-  #bar.idle{opacity:0}
+  #bar{position:fixed;inset:0;z-index:6;background:none;pointer-events:none}
   #bar #design{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-50% - .25em));
     display:block;width:auto;height:auto;min-width:0;padding:12px 18px;border:0;border-radius:0;
     background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
-    color:#fff;opacity:.85;font-size:46px;line-height:1;pointer-events:auto;
+    color:#fff;opacity:.4;font-size:46px;line-height:1;pointer-events:auto;
     text-shadow:0 1px 6px rgba(0,0,0,.6);
     font-family:ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif}
   #bar #design:active{opacity:1;transform:translate(-50%,calc(-50% - .25em))}
   #bar #design svg{display:none}
   #bar #pick{display:none}
-  #bar.idle #design{opacity:0;pointer-events:none}
   body[data-face="light"] #bar #design{color:#141414;opacity:.72}
   #bar button{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -656,7 +654,7 @@
   function openSheet(){ sheet.hidden=false; if(window.__barHold) window.__barHold(); segDrawMini(); }
   function closeSheet(){ sheet.hidden=true; if(window.__barWake) window.__barWake(); }
   document.getElementById('sheetClose').addEventListener('click',closeSheet);
-  sheet.addEventListener('click',function(e){ if(e.target===sheet) closeSheet(); });
+  /* the sheet only closes from «تم»: a stray tap on the dimmed area must not dismiss it */
   var cards=document.querySelectorAll('.card');
   for(var i=0;i<cards.length;i++){
     cards[i].addEventListener('click',function(e){ e.stopPropagation(); applyFace(this.getAttribute('data-face')); });
@@ -714,23 +712,10 @@
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ pick.addEventListener(ev,function(){ clearTimeout(lpTimer); }); });
   pick.addEventListener('click',function(e){ if(lpFired){ e.stopImmediatePropagation(); lpFired=false; } },true);
 
-  /* swipe left/right on the clock to change the face */
-  var sx=null, sy=null;
-  document.addEventListener('pointerdown',function(e){
-    if(e.target.closest('button') || !sheet.hidden) return;
-    sx=e.clientX; sy=e.clientY;
-  },{passive:true});
-  document.addEventListener('pointerup',function(e){
-    if(sx===null) return;
-    var dx=e.clientX-sx, dy=e.clientY-sy; sx=null;
-    if(Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)*1.4){
-      var i=FACES.indexOf(face), n=FACES.length;
-      applyFace(FACES[(i + (dx<0?1:n-1) + n) % n]);
-    }
-  },{passive:true});
+  /* the dot is the only control: a tap anywhere else changes nothing */
 
-  /* ---- fullscreen on gesture + auto-hiding controls ---- */
-  var barEl=document.getElementById('bar'), idleT=null;
+  /* ---- fullscreen on gesture; the clock itself never reacts to a tap ---- */
+  var barEl=document.getElementById('bar');
   function inFS(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
   function goFS(){
     if(inFS()) return;
@@ -741,25 +726,13 @@
       if(p && p.catch) p.catch(function(){});
     }catch(e){}
   }
-  function showBar(){
-    if(!barEl) return;
-    barEl.classList.remove('idle');
-    clearTimeout(idleT);
-    if(sheet.hidden) idleT=setTimeout(function(){ if(sheet.hidden) barEl.classList.add('idle'); }, 4500);
-  }
+  function showBar(){ /* the dot stays visible at all times */ }
   window.__barWake=showBar;
-  window.__barHold=function(){ clearTimeout(idleT); if(barEl) barEl.classList.remove('idle'); };
+  window.__barHold=showBar;
   ['pointerdown','touchstart','keydown','wheel'].forEach(function(ev){
-    document.addEventListener(ev,function(e){
-      goFS();
-      var onBar = e.target && e.target.closest && e.target.closest('#bar');
-      if(!onBar && sheet.hidden) showBar();
-    },{passive:true});
+    document.addEventListener(ev,function(){ goFS(); },{passive:true});
   });
-  document.addEventListener('fullscreenchange',function(){ if(!inFS()) showBar(); });
-  document.addEventListener('webkitfullscreenchange',function(){ if(!inFS()) showBar(); });
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ showBar(); goFS(); } });
-  showBar();
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ goFS(); } });
 
   applyFace(face, false);
   applyDigits(digits);
