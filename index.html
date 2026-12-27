@@ -255,7 +255,7 @@
     if(face==='seg' && segBox){
       var vw0=window.innerWidth||document.documentElement.clientWidth;
       var vh0=window.innerHeight||document.documentElement.clientHeight;
-      return {x:Math.min(segBox.right+22, vw0-26), y:vh0/2};
+      return {x:Math.max(26, segBox.left-24), y:vh0/2};
     }
     var el = (face==='analog') ? dial : (face==='gear' ? document.getElementById('gearCanvas') : null);
     if(el){
@@ -549,16 +549,17 @@
     var ctx=segCtx;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,vw,vh);
-    var m=Math.max(14,Math.min(vw,vh)*0.055);
-    var H=(vh-2*m)/4.89;
-    if(H>vw-2*m) H=vw-2*m;
+    var mR=Math.max(8,vw*0.03);
+    var H=Math.min(vw*0.225,(vh*0.52)/4.89);
+    if(H<36) H=Math.min(36,vw*0.30);
     var Wb=0.69*H, gapD=0.20*H, colonW=0.58*H, gapSec=0.19*H, secS=0.51, Ws=0.69*secS*H, gapSs=0.06*H;
     var Wu=4*Wb+3*gapD+colonW+gapSec+2*Ws+gapSs;
     var x0=-Wu/2, y0=-H/2;
     var h=d.getHours()%12; if(h===0) h=12;
     var dig=[Math.floor(h/10),h%10,Math.floor(d.getMinutes()/10),d.getMinutes()%10,Math.floor(d.getSeconds()/10),d.getSeconds()%10];
+    var cx0=vw-mR-H/2, cy0=vh/2;
     ctx.save();
-    ctx.translate(vw/2,vh/2);
+    ctx.translate(cx0,cy0);
     ctx.rotate(Math.PI/2);
     ctx.fillStyle='#fff';
     ctx.shadowColor='rgba(255,255,255,.62)';
@@ -577,7 +578,7 @@
     ctx.textAlign='right'; ctx.textBaseline='alphabetic';
     ctx.fillText(d.getHours()<12?'\u0635':'\u0645', x0+Wu, y0+H*0.155);
     ctx.restore();
-    segBox={left:vw/2-H/2, right:vw/2+H/2, top:vh/2-Wu/2, bottom:vh/2+Wu/2};
+    segBox={left:cx0-H/2, right:cx0+H/2, top:cy0-Wu/2, bottom:cy0+Wu/2};
   }
   function segFrame(){
     if(face!=='seg'||document.hidden){ segRaf=null; return; }
