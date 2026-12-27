@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="b21-2026-12-27T2059">
+<html lang="ar" dir="rtl" data-build="b22-2026-12-27T2102">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -163,6 +163,9 @@
   .digits{display:flex;gap:8px;justify-content:center;margin-top:14px}
   .chip{background:#1b1f26;border:1px solid #2a313b;border-radius:20px;color:#cfd6df;padding:7px 18px;font:inherit;font-size:13px;cursor:pointer}
   .chip[aria-pressed="true"]{background:#5aa9ff;border-color:#5aa9ff;color:#08111c}
+  .upd{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .upd .chip{flex:0 0 auto}
+  .build{font-size:11px;color:#7c8695;letter-spacing:.02em;direction:ltr;font-family:ui-monospace,"SF Mono",monospace}
   .done{width:100%;margin-top:12px;background:#eef2f7;color:#0c1016;border:0;border-radius:14px;padding:12px;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 </style>
 </head>
@@ -212,6 +215,10 @@
       <button class="chip" id="digArab" type="button">١٢٣</button>
     </div>
     <button class="chip" id="sheetPhoto" type="button" style="width:100%;margin-top:10px">غيّر الصورة</button>
+    <div class="upd">
+      <button class="chip" id="updBtn" type="button">تحديث</button>
+      <span class="build" id="buildTag" dir="ltr">build</span>
+    </div>
     <button class="done" id="sheetClose" type="button">تم</button>
   </div>
 </div>
@@ -659,6 +666,35 @@
 
   pick.addEventListener('click',function(e){ e.stopPropagation(); fileInput.click(); });
   document.getElementById('sheetPhoto').addEventListener('click',function(e){ e.stopPropagation(); fileInput.click(); });
+  /* ---- hard update: wipe caches, drop the worker, reload from the network ---- */
+  var buildTag=document.getElementById('buildTag');
+  if(buildTag) buildTag.textContent='build '+document.documentElement.getAttribute('data-build');
+  function reloadFresh(){
+    var base=location.pathname.replace(/\/index\.html$/,'/');
+    location.replace(base+'?_u='+Date.now());
+  }
+  function hardUpdate(){
+    var jobs=[];
+    if(window.caches && caches.keys){
+      jobs.push(caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }
+    if('serviceWorker' in navigator){
+      jobs.push(navigator.serviceWorker.getRegistration().then(function(r){
+        if(!r) return;
+        return r.update().catch(function(){}).then(function(){ return r.unregister().catch(function(){}); });
+      }).catch(function(){}));
+    }
+    Promise.all(jobs).then(reloadFresh,reloadFresh);
+    setTimeout(reloadFresh,3000);
+  }
+  var updBtn=document.getElementById('updBtn');
+  if(updBtn) updBtn.addEventListener('click',function(e){
+    e.stopPropagation();
+    updBtn.textContent='بيحدّث…'; updBtn.disabled=true;
+    hardUpdate();
+  });
   fileInput.addEventListener('change',function(){
     var f=fileInput.files && fileInput.files[0];
     if(!f) return;
