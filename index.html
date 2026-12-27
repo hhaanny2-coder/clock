@@ -46,6 +46,14 @@
     padding-top:calc(env(safe-area-inset-top) + 3.2vh)}
   body[data-face="photo"] .time{text-shadow:0 2px 24px rgba(0,0,0,.72),0 1px 4px rgba(0,0,0,.55)}
   body[data-face="photo"] #date{text-shadow:0 2px 16px rgba(0,0,0,.8),0 1px 3px rgba(0,0,0,.6)}
+  /* no photo stored: neutral dark face, nothing personal */
+  body[data-nophoto="1"]{background:radial-gradient(120% 90% at 50% 22%,#151a20 0%,#080a0d 62%,#000 100%)}
+  body[data-nophoto="1"] #bg,body[data-nophoto="1"] #shade{display:none}
+  #hint{position:fixed;z-index:3;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16vh);
+    text-align:center;padding:0 12vw;color:rgba(255,255,255,.62);
+    font-family:ui-sans-serif,system-ui,"Noto Sans Arabic",sans-serif;
+    font-size:min(4.4vw,2.8vh);font-weight:500;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  #hint[hidden]{display:none}
   /* ---- face: night (minimal dark) ---- */
   body[data-face="night"]{background:#000}
   body[data-face="night"] .time{font-weight:300;font-size:min(46vw,38vh);letter-spacing:-.04em}
@@ -131,7 +139,7 @@
   .card[aria-pressed="true"]{border-color:#5aa9ff;box-shadow:0 0 0 1px #5aa9ff inset}
   .mini{height:62px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;overflow:hidden;background:#000}
   .cname{margin-top:6px;font-size:11.5px}
-  .m-photo{background:url(background.jpg) center 28%/cover;color:#fff}
+  .m-photo{background:linear-gradient(160deg,#1a2027,#0a0d11);color:#fff}
   .m-night{background:#000;color:#eef2f7;font-weight:300}
   .m-arabic{background:linear-gradient(160deg,#0b1a16,#123026);color:#f6e7c4}
   .m-light{background:#f3f0e9;color:#141414}
@@ -152,7 +160,7 @@
 </style>
 </head>
 <body data-face="photo">
-<img id="bg" alt="" src="background.jpg">
+<img id="bg" alt="">
 <div id="shade"></div>
 <main id="clock">
   <svg id="dial" viewBox="0 0 200 200" aria-hidden="true">
@@ -176,6 +184,7 @@
     </svg>
   </button>
 </div>
+<div id="hint" hidden>المس النقطة (،) في النص واختار صورتك من التليفون</div>
 <div id="toast"></div>
 <div id="sheet" hidden>
   <div class="sheet-in">
@@ -210,7 +219,7 @@
   var sheet=document.getElementById('sheet');
   var digLatn=document.getElementById('digLatn'), digArab=document.getElementById('digArab');
   var dial=document.getElementById('dial'), hh=document.getElementById('hh'), mh=document.getElementById('mh'), sh=document.getElementById('sh');
-  var DEFAULT_PHOTO='background.jpg';
+  var hintEl=document.getElementById('hint');
   var face='photo', digits='latn';
 
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
@@ -494,7 +503,17 @@
   }
   function setPhoto(u){ return store('readwrite',function(st){ return st.put(u,'photo'); }).catch(function(){ ls('clockPhoto',u); }); }
   function clearPhoto(){ return store('readwrite',function(st){ return st.delete('photo'); }).catch(function(){ ls('clockPhoto',''); }); }
-  function applyPhoto(){ getPhoto().then(function(v){ bg.src = v || DEFAULT_PHOTO; }); }
+  function showPhoto(u){
+    if(u){
+      bg.src=u; document.body.removeAttribute('data-nophoto');
+      var m=document.querySelector('.m-photo'); if(m) m.style.background='url('+u+') center 28%/cover';
+    }else{
+      bg.removeAttribute('src'); document.body.setAttribute('data-nophoto','1');
+      var m2=document.querySelector('.m-photo'); if(m2) m2.style.background='';
+    }
+    if(hintEl) hintEl.hidden = !!u;
+  }
+  function applyPhoto(){ getPhoto().then(showPhoto); }
   function processFile(file){
     return new Promise(function(res,rej){
       var url=URL.createObjectURL(file), img=new Image();
@@ -528,7 +547,7 @@
   fileInput.addEventListener('change',function(){
     var f=fileInput.files && fileInput.files[0];
     if(!f) return;
-    processFile(f).then(function(u){ bg.src=u; return setPhoto(u); })
+    processFile(f).then(function(u){ showPhoto(u); return setPhoto(u); })
       .then(function(){ toast('\u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u062a\u063a\u064a\u0631\u062a'); })
       .catch(function(){ toast('\u0645\u0639\u0631\u0641\u062a\u0634 \u0623\u062d\u0645\u0644 \u0627\u0644\u0635\u0648\u0631\u0629'); });
     fileInput.value='';
@@ -538,7 +557,7 @@
     lpFired=false;
     lpTimer=setTimeout(function(){
       lpFired=true;
-      clearPhoto().then(function(){ bg.src=DEFAULT_PHOTO; toast('\u0631\u062c\u0639\u062a \u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u0644\u0623\u0635\u0644\u064a\u0629'); });
+      clearPhoto().then(function(){ showPhoto(null); toast('\u0627\u0644\u0635\u0648\u0631\u0629 \u0627\u062a\u0634\u0627\u0644\u062a'); });
     },700);
   });
   ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ pick.addEventListener(ev,function(){ clearTimeout(lpTimer); }); });
