@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="b23-2026-12-27T2227">
+<html lang="ar" dir="rtl" data-build="b24-2026-12-27T2242">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
@@ -733,6 +733,18 @@
     document.addEventListener(ev,function(){ goFS(); },{passive:true});
   });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ goFS(); } });
+
+  /* ---- the Android back gesture must never leave the clock ----
+     One spare history entry is always kept in front of the app, and every
+     popstate puts it back, so a back press is a no-op however many times it
+     is used. Only the dot ( ، ) opens anything. */
+  (function backTrap(){
+    var guard={clock:1};
+    function arm(){ try{ history.pushState(guard,'',location.href); }catch(e){} }
+    arm();
+    window.addEventListener('popstate',function(){ arm(); });
+    window.addEventListener('pageshow',function(){ arm(); });
+  })();
 
   applyFace(face, false);
   applyDigits(digits);
